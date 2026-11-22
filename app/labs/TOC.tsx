@@ -39,7 +39,7 @@ const LINKS = [
     href: "/labs/lab5",
     id: "wd-lab5-link",
     label: "Lab 5",
-    match: () => false,
+    match: (p: string) => p.includes("/lab5"),
   },
   {
     href: "/book/ch1",
@@ -88,6 +88,11 @@ export default function TOC() {
             </li>
           );
         })}
+        <li><Link id="wd-github" href="https://github.com/shellyxu111/webdev-client">Client GitHub</Link></li>
+        <li><Link id="wd-node-github" href="https://github.com/shellyxu111/webdev-server">Server GitHub</Link></li>
+        {process.env.NEXT_PUBLIC_HTTP_SERVER && (
+          <li><Link id="wd-node-server" href={process.env.NEXT_PUBLIC_HTTP_SERVER}>Express Server</Link></li>
+        )}
       </ul>
     </div>
   );

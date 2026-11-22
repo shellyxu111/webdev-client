@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import * as db from "../../database";
+import * as client from "../client";
 import { useAccountContext } from "../AccountContext";
 
 export default function Signin() {
@@ -13,22 +13,21 @@ export default function Signin() {
   });
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function signin() {
-    const user = db.users.find(
-      (u) =>
-        u.username === credentials.username &&
-        u.password === credentials.password,
-    );
-
-    if (!user) return;
-
-    setCurrentUser(user);
-    router.push("/dashboard");
-  }
+  const signin = async () => {
+    try {
+      const user = await client.signin(credentials);
+      setCurrentUser(user);
+      router.push("/dashboard");
+    } catch {
+      setErrorMessage("Unable to login. Try again later.");
+    }
+  };
 
   return (
     <div id="wd-signin-screen" className="max-w-sm">
+      {errorMessage && <p role="alert" className="mb-2 text-red-700">{errorMessage}</p>}
       <h1 className="mb-3 text-2xl font-semibold">Sign in</h1>
       <input
         placeholder="username"

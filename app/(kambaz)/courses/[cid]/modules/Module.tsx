@@ -1,4 +1,5 @@
 import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
+import * as client from "../../client";
 import Lesson from "./Lesson";
 import ModuleControlButtons from "./ModuleControlButtons";
 
@@ -14,12 +15,15 @@ export default function Module({ module }: { module: CourseModule }) {
               aria-label="Module name"
               className="w-full rounded border border-neutral-300 px-2 py-1 text-base"
               defaultValue={module.name}
-              onChange={(e) =>
-                updateModule({ ...module, name: e.target.value })
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  updateModule({ ...module, editing: false });
+              onKeyDown={async (e) => {
+                if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                  const editedModule = {
+                    ...module,
+                    name: e.currentTarget.value,
+                    editing: false,
+                  };
+                  const saved = await client.updateModule(editedModule);
+                  updateModule(saved);
                 }
               }}
             />

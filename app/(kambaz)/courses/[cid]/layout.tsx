@@ -1,13 +1,13 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { redirect, useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import type { Course } from "../../store/coursesStore";
 import { useAccountContext } from "../../account/AccountContext";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
+import * as client from "../client";
 
 export default function CoursesLayout({
   children,
@@ -16,20 +16,26 @@ export default function CoursesLayout({
 }>) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const [courses, setCourses] = useState<Course[] | null>(null);
   const [showCourseNav, setShowCourseNav] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
 
-  if (
-    currentUser &&
-    !enrollments.some(
-      (e) => e.user === currentUser._id && e.course === courseId,
-    )
-  ) {
-    redirect("/dashboard");
-  }
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setCourses(currentUser ? await client.findMyCourses() : await client.fetchAllCourses());
+      } catch {
+        setErrorMessage("Unable to load this course.");
+      }
+    };
+    load();
+  }, [currentUser]);
+
+  if (errorMessage) return <p role="alert">{errorMessage}</p>;
+  if (!courses) return null;
+  const course = courses.find((c) => c._id === courseId);
+  if (!course) redirect("/dashboard");
 
   return (
     <div id="wd-courses">

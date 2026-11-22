@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import type { SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
+import * as client from "../../../client";
 import { useAssignmentsStore } from "../../../../store/assignmentsStore";
 import { useAccountContext } from "../../../../account/AccountContext";
 
@@ -23,7 +24,18 @@ export default function AssignmentEditor() {
     state.assignments.find((item) => item._id === aid && item.course === cid),
   );
 
-  function saveAssignment(event: SubmitEvent<HTMLFormElement>) {
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+  const [loadedCourse, setLoadedCourse] = useState("");
+  useEffect(() => {
+    if (isNew) return;
+    const load = async () => {
+      setAssignments(await client.findAssignmentsForCourse(cid));
+      setLoadedCourse(cid);
+    };
+    load();
+  }, [cid, isNew, setAssignments]);
+
+  async function saveAssignment(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManageAssignments) return;
 
@@ -41,15 +53,20 @@ export default function AssignmentEditor() {
     };
 
     if (isNew) {
-      addAssignment({ ...changes, course: cid });
+      const created = await client.createAssignmentForCourse(cid, changes);
+      addAssignment(created);
     } else if (assignment) {
-      updateAssignment({ ...assignment, ...changes });
+      const saved = await client.updateAssignment({ ...assignment, ...changes });
+      updateAssignment(saved);
     } else {
       return;
     }
 
     router.push(listHref);
   }
+
+  if (!isNew && loadedCourse !== cid) return null;
+  if (!isNew && !assignment) return <p>Assignment not found.</p>;
 
   return (
     <form

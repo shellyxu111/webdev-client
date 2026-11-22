@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CourseCard from "./CourseCard";
 import {
   emptyCourse,
@@ -8,7 +8,8 @@ import {
   type Course,
 } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import * as client from "../courses/client";
+import * as enrollmentsClient from "../courses/enrollmentsClient";
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
@@ -17,29 +18,52 @@ export default function Dashboard() {
   const [course, setCourse] = useState<Course>(emptyCourse);
   const { currentUser } = useAccountContext();
 
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const setCourses = useCoursesStore((state) => state.setCourses);
+  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [showAllCourses, setShowAllCourses] = useState(false);
-
+  const [errorMessage, setErrorMessage] = useState("");
   const canManageCourses =
-    !currentUser ||
-    currentUser.role === "FACULTY" ||
-    currentUser.role === "ADMIN";
+    currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
 
-  function isEnrolled(courseId: string) {
-    return enrollments.some(
-      (e) => e.user === currentUser?._id && e.course === courseId,
-    );
-  }
+  useEffect(() => {
+    const load = async () => {
+      try {
+        if (currentUser) setCourses(await client.findMyCourses());
+        if (!currentUser || showAllCourses) setAllCourses(await client.fetchAllCourses());
+      } catch {
+        setErrorMessage("Unable to load courses.");
+      }
+    };
+    load();
+  }, [currentUser, setCourses, showAllCourses]);
 
-  const visibleCourses =
-    canManageCourses || showAllCourses
-      ? courses
-      : courses.filter((course) => isEnrolled(course._id));
+  const onAddCourse = async () => {
+    const newCourse = await client.createCourse(course);
+    addCourse(newCourse);
+  };
+  const onUpdateCourse = async () => {
+    if (course._id === emptyCourse._id) return;
+    const saved = await client.updateCourse(course);
+    updateCourse(saved);
+  };
+  const onDeleteCourse = async (courseId: string) => {
+    await client.deleteCourse(courseId);
+    deleteCourse(courseId);
+  };
+  const changeEnrollment = async (courseId: string, enrolled: boolean) => {
+    if (!currentUser) return;
+    if (enrolled) await enrollmentsClient.unenrollFromCourse(currentUser._id, courseId);
+    else await enrollmentsClient.enrollIntoCourse(currentUser._id, courseId);
+    setCourses(await client.findMyCourses());
+  };
+
+  const visibleCourses = !currentUser || showAllCourses ? allCourses : courses;
+  const isEnrolled = (courseId: string) => courses.some((c) => c._id === courseId);
 
   return (
     <div id="wd-dashboard">
+      {errorMessage && <p role="alert" className="text-red-700">{errorMessage}</p>}
       <div className="flex items-center justify-between gap-2">
         <h1 id="wd-dashboard-title">Dashboard</h1>
         {currentUser && (
@@ -55,7 +79,7 @@ export default function Dashboard() {
         )}
       </div>
       <hr />
-      {canManageCourses && (
+      {canManageCourses && !showAllCourses && (
         <>
           <h5 className="flex flex-wrap items-center gap-2">
             New Course
@@ -63,7 +87,7 @@ export default function Dashboard() {
               type="button"
               id="wd-add-new-course-click"
               className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-              onClick={() => addCourse(course)}
+              onClick={onAddCourse}
             >
               Add
             </button>
@@ -71,7 +95,7 @@ export default function Dashboard() {
               type="button"
               id="wd-update-course-click"
               className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-              onClick={() => updateCourse(course)}
+              onClick={onUpdateCourse}
             >
               Update
             </button>
@@ -127,22 +151,25 @@ export default function Dashboard() {
             key={c._id}
             course={c}
             onEdit={() => setCourse(c)}
-            canManage={canManageCourses}
+            canManage={canManageCourses && !showAllCourses}
+            onDelete={() => onDeleteCourse(c._id)}
             enrollmentAction={
               currentUser && showAllCourses ? (
                 isEnrolled(c._id) ? (
                   <button
                     type="button"
+                    id={`wd-your-unenroll-${c._id}`}
                     className="rounded bg-red-600 px-3 py-1.5 text-sm text-white"
-                    onClick={() => unenroll(currentUser._id, c._id)}
+                    onClick={() => changeEnrollment(c._id, true)}
                   >
                     Unenroll
                   </button>
                 ) : (
                   <button
                     type="button"
+                    id={`wd-your-enroll-${c._id}`}
                     className="rounded bg-green-600 px-3 py-1.5 text-sm text-white"
-                    onClick={() => enroll(currentUser._id, c._id)}
+                    onClick={() => changeEnrollment(c._id, false)}
                   >
                     Enroll
                   </button>

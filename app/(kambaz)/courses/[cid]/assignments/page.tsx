@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import * as client from "../../client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
@@ -13,6 +15,14 @@ export default function Assignments() {
   const { currentUser } = useAccountContext();
   const canManageAssignments =
     !currentUser || currentUser.role === "FACULTY" || currentUser.role === "ADMIN";
+
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
+  useEffect(() => {
+    const load = async () => {
+      setAssignments(await client.findAssignmentsForCourse(courseId));
+    };
+    load();
+  }, [courseId, setAssignments]);
 
   const allAssignments = useAssignmentsStore((state) => state.assignments);
   const assignments = allAssignments.filter(

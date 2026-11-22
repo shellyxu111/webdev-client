@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as client from "../client";
 import { useAccountContext } from "../AccountContext";
 
 export default function Signup() {
@@ -11,29 +12,25 @@ export default function Signup() {
   const [verifyPassword, setVerifyPassword] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const signup = () => {
-    if (!username || !password) return;
-    if (password !== verifyPassword) return;
-
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username,
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
-    router.push("/account/profile");
+  const signup = async () => {
+    if (!username || !password || password !== verifyPassword) {
+      setErrorMessage("Enter a username and matching passwords.");
+      return;
+    }
+    try {
+      const current = await client.signup({ username, password });
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch {
+      setErrorMessage("Unable to sign up. Check whether the username is already in use.");
+    }
   };
 
   return (
     <div id="wd-signup-screen" className="max-w-sm">
+      {errorMessage && <p role="alert" className="mb-2 text-red-700">{errorMessage}</p>}
       <h1 className="mb-3 text-2xl font-semibold">Sign up</h1>
       <input
         id="wd-username"

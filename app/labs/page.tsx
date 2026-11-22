@@ -6,7 +6,7 @@ export default function Labs() {
       <h1>Labs</h1>
       <p>Shelly Xu (Beiyi Xu)</p>
       <p>
-        <a id="wd-github" href="https://github.com/shellyxu111/webdev-client">
+        <a id="wd-labs-github" href="https://github.com/shellyxu111/webdev-client">
           GitHub repository
         </a>
       </p>

@@ -1,3 +1,4 @@
+import * as client from "../../client";
 import Link from "next/link";
 import { FaFileAlt, FaTrashAlt } from "react-icons/fa";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
@@ -19,9 +20,10 @@ export default function AssignmentItem({
     (state) => state.deleteAssignment,
   );
 
-  function confirmDelete() {
+  async function confirmDelete() {
     const confirmed = window.confirm(`Delete "${title}"?`);
     if (confirmed) {
+      await client.deleteAssignment(aid);
       deleteAssignment(aid);
     }
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FaUserCircle } from "react-icons/fa";
 import {
@@ -8,44 +8,44 @@ import {
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
-import { useEnrollmentsStore } from "../../../../store/enrollmentsStore";
+import * as client from "../../../peopleClient";
 
 export default function PeopleTable() {
   const { cid } = useParams<{ cid: string }>();
-  const { users, createUser, updateUser, deleteUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const { currentUser } = useAccountContext();
+  const canManage = currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+  const [enrolled, setEnrolled] = useState<User[]>([]);
   const [user, setUser] = useState<User>(emptyUser);
 
-  const enrolled = users.filter((usr) =>
-    enrollments.some(
-      (enrollment) => enrollment.user === usr._id && enrollment.course === cid,
-    ),
-  );
+  useEffect(() => {
+    const load = async () => {
+      setEnrolled(await client.findPeopleForCourse(cid));
+    };
+    load();
+  }, [cid]);
 
-  function addUser() {
+  async function addUser() {
     if (!user.firstName.trim() || !user.lastName.trim()) return;
-
-    const newUser = createUser(user);
-    enroll(newUser._id, cid);
+    const created = await client.createPerson(cid, user);
+    setEnrolled([...enrolled, created]);
     setUser(emptyUser);
   }
 
-  function removeUser(userId: string) {
-    for (const enrollment of enrollments) {
-      if (enrollment.user === userId) {
-        unenroll(userId, enrollment.course);
-      }
-    }
+  async function updateUser() {
+    const saved = await client.updatePerson(cid, user);
+    setEnrolled(enrolled.map((item) => item._id === saved._id ? saved : item));
+    setUser(emptyUser);
+  }
 
-    deleteUser(userId);
+  async function removeUser(userId: string) {
+    await client.deletePerson(cid, userId);
+    setEnrolled(enrolled.filter((item) => item._id !== userId));
     if (user._id === userId) setUser(emptyUser);
   }
 
   return (
     <div id="wd-people-table" className="overflow-x-auto">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      {canManage && <div className="mb-3 flex flex-wrap items-center gap-2">
         <input
           id="wd-user-first-name"
           placeholder="First name"
@@ -73,11 +73,11 @@ export default function PeopleTable() {
           type="button"
           className="rounded bg-yellow-400 px-3 py-1.5 text-sm"
           disabled={!user._id}
-          onClick={() => updateUser(user)}
+          onClick={updateUser}
         >
           Update
         </button>
-      </div>
+      </div>}
 
       <table className="w-full border-collapse text-left text-sm">
         <thead>
@@ -88,7 +88,7 @@ export default function PeopleTable() {
             <th className="p-2">Role</th>
             <th className="p-2">Last Activity</th>
             <th className="p-2">Total Activity</th>
-            <th className="p-2">Actions</th>
+            {canManage && <th className="p-2">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -104,7 +104,7 @@ export default function PeopleTable() {
               <td className="wd-role p-2">{user.role}</td>
               <td className="wd-last-activity p-2">{user.lastActivity}</td>
               <td className="wd-total-activity p-2">{user.totalActivity}</td>
-              <td className="p-2">
+              {canManage && <td className="p-2">
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setUser(user)}>
                     Edit
@@ -113,7 +113,7 @@ export default function PeopleTable() {
                     Delete
                   </button>
                 </div>
-              </td>
+              </td>}
             </tr>
           ))}
         </tbody>

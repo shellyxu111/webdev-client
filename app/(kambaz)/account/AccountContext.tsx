@@ -1,9 +1,21 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import usersJson from "../database/users.json";
 
-export type User = (typeof usersJson)[number];
+export type User = {
+  _id: string;
+  username: string;
+  password?: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  loginId: string;
+  section: string;
+  lastActivity: string;
+  totalActivity: string;
+  dob?: string;
+};
 export const emptyUser: User = {
   _id: "",
   username: "",
@@ -21,42 +33,17 @@ export const emptyUser: User = {
 type AccountContextValue = {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
-  users: User[];
-  createUser: (user: User) => User;
-  updateUser: (user: User) => void;
-  deleteUser: (userId: string) => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(usersJson);
-
-  function createUser(user: User) {
-    const newUser = { ...user, _id: crypto.randomUUID() };
-    setUsers((current) => [...current, newUser]);
-    return newUser;
-  }
-
-  function updateUser(user: User) {
-    setUsers((current) =>
-      current.map((item) => (item._id === user._id ? user : item)),
-    );
-  }
-
-  function deleteUser(userId: string) {
-    setUsers((current) => current.filter((user) => user._id !== userId));
-  }
   return (
     <AccountContext.Provider
       value={{
         currentUser,
         setCurrentUser,
-        users,
-        createUser,
-        updateUser,
-        deleteUser,
       }}
     >
       {children}
