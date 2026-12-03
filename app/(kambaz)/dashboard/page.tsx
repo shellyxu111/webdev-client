@@ -9,7 +9,6 @@ import {
 } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
 import * as client from "../courses/client";
-import * as enrollmentsClient from "../courses/enrollmentsClient";
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
@@ -44,7 +43,8 @@ export default function Dashboard() {
   };
   const onUpdateCourse = async () => {
     if (course._id === emptyCourse._id) return;
-    const saved = await client.updateCourse(course);
+    await client.updateCourse(course);
+    const saved = await client.findCourseById(course._id);
     updateCourse(saved);
   };
   const onDeleteCourse = async (courseId: string) => {
@@ -53,8 +53,8 @@ export default function Dashboard() {
   };
   const changeEnrollment = async (courseId: string, enrolled: boolean) => {
     if (!currentUser) return;
-    if (enrolled) await enrollmentsClient.unenrollFromCourse(currentUser._id, courseId);
-    else await enrollmentsClient.enrollIntoCourse(currentUser._id, courseId);
+    if (enrolled) await client.unenrollFromCourse(currentUser._id, courseId);
+    else await client.enrollIntoCourse(currentUser._id, courseId);
     setCourses(await client.findMyCourses());
   };
 
@@ -131,7 +131,7 @@ export default function Dashboard() {
           id="wd-course-start-date"
           aria-label="Course start date"
           className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-          value={course.startDate}
+          value={course.startDate?.slice(0, 10) ?? ""}
           onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
         />
           <hr />

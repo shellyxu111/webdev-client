@@ -22,7 +22,8 @@ export default function Module({ module }: { module: CourseModule }) {
                     name: e.currentTarget.value,
                     editing: false,
                   };
-                  const saved = await client.updateModule(editedModule);
+                  await client.updateModule(editedModule);
+                  const saved = await client.findModuleById(editedModule._id);
                   updateModule(saved);
                 }
               }}
